@@ -1,15 +1,28 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { localOfferRepository } from '../services/offerRepository';
 import { colors } from '../theme/tokens';
 import { useWalletStore } from '../store/useWalletStore';
 
 export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
+  const [hasLoadedCatalog, setHasLoadedCatalog] = useState(false);
   const hasHydrated = useWalletStore((state) => state.hasHydrated);
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const hasSkippedOnboarding = useWalletStore((state) => state.hasSkippedOnboarding);
+
+  useEffect(() => {
+    let active = true;
+    void localOfferRepository.initialize(AsyncStorage).then(() => {
+      if (active) setHasLoadedCatalog(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -19,7 +32,7 @@ export default function RootLayout() {
     }
   }, [hasHydrated, hasSkippedOnboarding, router, segments, selectedBankIds.length]);
 
-  if (!hasHydrated) {
+  if (!hasHydrated || !hasLoadedCatalog) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.primary} />

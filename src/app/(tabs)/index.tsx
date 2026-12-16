@@ -7,7 +7,7 @@ import { CategoryTabs } from '../../components/CategoryTabs';
 import { EmptyWalletPrompt } from '../../components/EmptyWalletPrompt';
 import { OfferCompareCard } from '../../components/OfferCompareCard';
 import { OfferFiltersBar } from '../../components/OfferFiltersBar';
-import { categories, offers } from '../../data/seedData';
+import { categories } from '../../data/seedData';
 import { rankOffersByProfitability } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
 import { colors, spacing, typography } from '../../theme/tokens';
@@ -32,7 +32,7 @@ export default function OffersScreen() {
 
   const tabs = useMemo(() => localOfferRepository.getCategories().map((item) => ({
     ...item,
-    count: offers.filter((offer) => offer.category === item.id).length,
+    count: localOfferRepository.getOffers({ category: item.id }).length,
   })), []);
   const rankedOffers = useMemo(() => rankOffersByProfitability(
     localOfferRepository.getOffers(showPinned ? {} : { category }),

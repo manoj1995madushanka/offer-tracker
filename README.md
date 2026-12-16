@@ -39,7 +39,7 @@ src/
 ├── components/          # Reusable presentational components
 ├── data/seedData.ts     # Bundled banks, cards, categories, and offers
 ├── domain/              # Offer eligibility and profitability logic
-├── services/            # Repository interface for offer queries
+├── services/            # Offer repository and persisted catalog
 ├── store/               # Zustand wallet state and AsyncStorage persistence
 ├── theme/               # Shared colors, spacing, typography, and formatting
 └── types/               # Shared domain models
@@ -47,13 +47,13 @@ src/
 
 ### Data flow
 
-1. `seedData.ts` provides the local catalog of banks, credit cards, categories, and offers.
-2. `offerRepository.ts` exposes filtering and lookup operations over that catalog.
+1. `seedData.ts` provides the bundled fallback catalog of banks, credit cards, categories, and offers.
+2. `offerRepository.ts` loads the persisted offer catalog at startup and exposes synchronous filtering and lookup operations over it, falling back to bundled offers when no live catalog is available.
 3. `profitability.ts` evaluates minimum-spend, expiry, weekday, and day-of-month restrictions.
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
 
-This version has no remote API or backend. Adding or replacing the local repository implementation is the first step toward a server-backed catalog.
+The app does not yet include a remote API or provider. A future refresh provider can save normalized `CardOffer` records through `localOfferRepository.saveLiveCatalog`; the screens continue to query through `OfferRepository`.
 
 ## App structure
 
@@ -151,7 +151,7 @@ The tests cover discount caps, minimum spend, weekday and date restrictions, exp
 
 ## Updating offer data
 
-The current catalog lives in `src/data/seedData.ts`.
+The bundled fallback catalog lives in `src/data/seedData.ts`. Persisted live offers are stored separately on device under `offer-tracker-catalog`; the snapshot contains only normalized offers and non-secret refresh timestamps/status.
 
 - Add or update banks in `banks`.
 - Add or update card products in `creditCards`.
@@ -159,6 +159,8 @@ The current catalog lives in `src/data/seedData.ts`.
 - Add or update offers in `offers`.
 - Use `src/types/models.ts` to add fields or new offer types.
 - Update `profitability.ts` when introducing a new discount or eligibility rule.
+
+The persisted catalog has its own `schemaVersion` in `src/services/offerRepository.ts`, independent of wallet persistence. When the stored version is unsupported or the snapshot is malformed, it is removed and the bundled offer catalog is used; successful live data is saved again when refreshed. Bump the schema version when changing this persisted shape and add an explicit migration if existing records can be preserved safely.
 
 After editing seed data, run `npm run typecheck` and `npm test`.
 
@@ -173,8 +175,8 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 ## Known limitations
 
-- Offer data is sample/local seed data and may not reflect live bank promotions.
-- The app does not fetch data from bank or merchant APIs.
+- Until a refresh provider is added, offer data is sample/local seed data and may not reflect live bank promotions.
+- The app does not yet fetch data from bank or merchant APIs.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.
 - The app does not process payments or initiate card transactions.
