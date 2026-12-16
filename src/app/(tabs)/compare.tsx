@@ -16,12 +16,14 @@ import { localOfferRepository } from '../../services/offerRepository';
 import { colors, formatLkr, spacing, typography } from '../../theme/tokens';
 import type { CardOffer, OfferCategory } from '../../types/models';
 import { useWalletStore } from '../../store/useWalletStore';
+import { useOfferCatalogStore } from '../../store/useOfferCatalogStore';
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function CompareScreen() {
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
+  const catalogOffers = useOfferCatalogStore((state) => state.offers);
   const setEstimatedBill = useWalletStore((state) => state.setEstimatedBill);
   const [category, setCategory] = useState<OfferCategory>('GROCERIES');
   const [search, setSearch] = useState('');
@@ -29,7 +31,7 @@ export default function CompareScreen() {
   const matchingOffers = useMemo(() => localOfferRepository.getOffers({
     category,
     search: search.trim() || undefined,
-  }), [category, search]);
+  }), [catalogOffers, category, search]);
   const selectedBanks = banks.filter((bank) => selectedBankIds.includes(bank.id));
 
   return (

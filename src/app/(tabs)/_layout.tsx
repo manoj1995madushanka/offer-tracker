@@ -43,6 +43,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" color={String(color)} size={size} />,
         }}
       />
+      <Tabs.Screen
+        name="ai"
+        options={{
+          title: 'AI setup',
+          tabBarIcon: ({ color, size }) => <Ionicons name="sparkles-outline" color={String(color)} size={size} />,
+        }}
+      />
     </Tabs>
   );
 }

@@ -18,13 +18,15 @@ import { evaluateOfferForBill } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
 import { colors, formatLkr, spacing, typography } from '../../theme/tokens';
 import { useWalletStore } from '../../store/useWalletStore';
+import { useOfferCatalogStore } from '../../store/useOfferCatalogStore';
 
 export default function OfferDetailsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
+  const catalogOffers = useOfferCatalogStore((state) => state.offers);
   const offer = useMemo(() => typeof id === 'string'
     ? localOfferRepository.getOfferById(id)
-    : undefined, [id]);
+    : undefined, [catalogOffers, id]);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const setEstimatedBill = useWalletStore((state) => state.setEstimatedBill);
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
