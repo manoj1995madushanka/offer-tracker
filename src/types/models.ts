@@ -71,6 +71,5 @@ export interface OfferEvaluation {
 
 export interface RankedOffer extends CardOffer, OfferEvaluation {
   isBestProfitablePick: boolean;
-  isOwnedCard: boolean;
-  matchedCardIds: string[];
+  isOwnedBank: boolean;
 }

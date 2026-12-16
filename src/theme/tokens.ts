@@ -49,7 +49,6 @@ export const bankColors: Record<string, string> = {
   seylan: '#1D7656',
   dfcc: '#5E267A',
   hsbc: '#D71920',
-  standard: '#008A75',
   ndb: '#3B4B9B',
 };
 

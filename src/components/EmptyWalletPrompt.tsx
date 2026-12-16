@@ -13,12 +13,12 @@ export function EmptyWalletPrompt({ onAddCards, onBrowseAll }: EmptyWalletPrompt
       <View style={styles.icon}>
         <MaterialCommunityIcons name="wallet-plus-outline" size={28} color={colors.primary} />
       </View>
-      <Text style={styles.title}>Add your cards to find your best deal</Text>
+      <Text style={styles.title}>Choose your banks to find matching offers</Text>
       <Text style={styles.description}>
-        See offers matched to your cards, or browse promotions from every bank.
+        Select the banks you use, or browse promotions from every bank.
       </Text>
       <Pressable onPress={onAddCards} style={styles.primaryButton}>
-        <Text style={styles.primaryText}>Choose my cards</Text>
+        <Text style={styles.primaryText}>Choose my banks</Text>
       </Pressable>
       <Pressable onPress={onBrowseAll} style={styles.secondaryButton}>
         <Text style={styles.secondaryText}>Skip & Browse All</Text>

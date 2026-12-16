@@ -8,16 +8,16 @@ export default function RootLayout() {
   const router = useRouter();
   const segments = useSegments();
   const hasHydrated = useWalletStore((state) => state.hasHydrated);
-  const selectedCardIds = useWalletStore((state) => state.selectedCardIds);
+  const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const hasSkippedOnboarding = useWalletStore((state) => state.hasSkippedOnboarding);
 
   useEffect(() => {
     if (!hasHydrated) return;
     const onWalletScreen = segments.includes('wallet');
-    if (selectedCardIds.length === 0 && !hasSkippedOnboarding && !onWalletScreen) {
+    if (selectedBankIds.length === 0 && !hasSkippedOnboarding && !onWalletScreen) {
       router.replace('/(tabs)/wallet');
     }
-  }, [hasHydrated, hasSkippedOnboarding, router, segments, selectedCardIds.length]);
+  }, [hasHydrated, hasSkippedOnboarding, router, segments, selectedBankIds.length]);
 
   if (!hasHydrated) {
     return (

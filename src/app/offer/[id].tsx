@@ -27,7 +27,7 @@ export default function OfferDetailsScreen() {
     : undefined, [id]);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const setEstimatedBill = useWalletStore((state) => state.setEstimatedBill);
-  const selectedCardIds = useWalletStore((state) => state.selectedCardIds);
+  const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const pinnedOfferIds = useWalletStore((state) => state.pinnedOfferIds);
   const togglePinnedOffer = useWalletStore((state) => state.togglePinnedOffer);
   const [copied, setCopied] = useState(false);
@@ -157,18 +157,16 @@ export default function OfferDetailsScreen() {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Card eligibility</Text>
           <Text style={styles.helper}>
-            {eligibleCards.some((card) => selectedCardIds.includes(card.id))
-              ? 'You have an eligible card in your wallet.'
-              : 'These cards are eligible for this offer.'}
+            {selectedBankIds.includes(offer.bankId)
+              ? 'You selected this bank. Check that your specific card is eligible for the offer.'
+              : 'These cards from this bank are eligible for the offer.'}
           </Text>
           {eligibleCards.map((card) => {
             const cardBank = banks.find((item) => item.id === card.bankId);
             if (!cardBank) return null;
-            const owned = selectedCardIds.includes(card.id);
             return (
               <View key={card.id} style={styles.eligibleRow}>
                 <BankCardBadge bank={cardBank} card={card} />
-                {owned ? <Text style={styles.ownedTag}>MY CARD</Text> : null}
               </View>
             );
           })}

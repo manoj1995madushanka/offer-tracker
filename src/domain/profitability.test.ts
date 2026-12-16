@@ -73,7 +73,7 @@ test('ranking selects the highest savings offer for each merchant and category',
   const candidates = offers.filter((item) => item.merchantName === 'Keells');
   const ranked = rankOffersByProfitability(
     candidates,
-    ['commercial-visa-signature', 'seylan-visa-signature'],
+    ['commercial', 'seylan'],
     15000,
     new Date(2027, 0, 7),
   );
@@ -85,13 +85,13 @@ test('ranking selects the highest savings offer for each merchant and category',
 test('all-bank ranking includes non-owned cards and marks their ownership', () => {
   const ranked = rankOffersByProfitability(
     offers.filter((item) => item.category === 'GROCERIES'),
-    ['commercial-visa-signature'],
+    ['commercial'],
     15000,
     new Date(2027, 0, 7),
     true,
   );
-  assert.ok(ranked.some((item) => !item.isOwnedCard));
-  assert.ok(ranked.some((item) => item.isOwnedCard));
+  assert.ok(ranked.some((item) => !item.isOwnedBank));
+  assert.ok(ranked.some((item) => item.isOwnedBank));
 });
 
 test('0% installment offers are not presented as cash-savings best picks', () => {
@@ -99,7 +99,7 @@ test('0% installment offers are not presented as cash-savings best picks', () =>
   assert.ok(installmentOffer);
   const [ranked] = rankOffersByProfitability(
     [installmentOffer],
-    ['commercial-visa-signature'],
+    ['commercial'],
     50000,
     new Date(2027, 0, 7),
   );
@@ -109,8 +109,10 @@ test('0% installment offers are not presented as cash-savings best picks', () =>
 });
 
 test('seed data covers the required Sri Lankan banks, cards, and offer categories', () => {
-  assert.ok(banks.length >= 10);
-  assert.ok(creditCards.length >= 25);
+  assert.ok(banks.length >= 9);
+  assert.ok(creditCards.length >= 23);
+  assert.equal(banks.some((bank) => bank.id === 'standard'), false);
+  assert.equal(creditCards.some((card) => card.bankId === 'standard'), false);
   assert.ok(offers.length >= 24);
   for (const category of categories) {
     assert.ok(localOfferRepository.getOffers({ category: category.id }).length > 0);
