@@ -39,7 +39,7 @@ src/
 ├── components/          # Reusable presentational components
 ├── data/seedData.ts     # Bundled banks, cards, categories, and offers
 ├── domain/              # Offer eligibility and profitability logic
-├── services/            # Repository interface for offer queries
+├── services/            # Offer repository and promotion-source refresh
 ├── store/               # Zustand wallet state and AsyncStorage persistence
 ├── theme/               # Shared colors, spacing, typography, and formatting
 └── types/               # Shared domain models
@@ -47,13 +47,14 @@ src/
 
 ### Data flow
 
-1. `seedData.ts` provides the local catalog of banks, credit cards, categories, and offers.
-2. `offerRepository.ts` exposes filtering and lookup operations over that catalog.
+1. `seedData.ts` provides the bundled catalog of banks, credit cards, categories, and offers.
+2. `offerRepository.ts` exposes filtering and lookup operations and persists successful per-bank catalog updates.
 3. `profitability.ts` evaluates minimum-spend, expiry, weekday, and day-of-month restrictions.
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
+6. `bankPromotionSync.ts` fetches the configured bank pages with bounded concurrency, robots.txt checks, and per-source failures, then validates extracted offers before updating a bank.
 
-This version has no remote API or backend. Adding or replacing the local repository implementation is the first step toward a server-backed catalog.
+The source refresh service accepts the app's configured offer extractor as an adapter. It does not bypass blocked requests; a robots denial or inaccessible source is reported and that bank's saved offers remain unchanged.
 
 ## App structure
 
@@ -162,6 +163,8 @@ The current catalog lives in `src/data/seedData.ts`.
 
 After editing seed data, run `npm run typecheck` and `npm test`.
 
+The source registry and `refreshBankPromotions` adapter are in `src/services/bankPromotionSync.ts`. When dependencies are registered with `configureBankPromotionSync` before the root screen mounts, app startup refreshes after restoring the saved catalog. Callers must provide both a source-terms/access-policy check (`isSourcePermitted`) and the configured extraction pipeline (`extractOffers`). Successful results replace only that bank's persisted offers, while failures are available to the Offers screen and leave its last-known offers intact.
+
 ## Repository conventions
 
 - Keep domain rules in `src/domain/`; UI screens should consume evaluated results.
@@ -173,8 +176,9 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 ## Known limitations
 
-- Offer data is sample/local seed data and may not reflect live bank promotions.
-- The app does not fetch data from bank or merchant APIs.
+- Bundled offer data may not reflect live bank promotions.
+- No production extraction provider is registered in this checkout, so refresh remains inactive until the configured extraction integration is supplied.
+- Direct source requests may be restricted by platform CORS or network policy; those failures are reported without bypassing site controls.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.
 - The app does not process payments or initiate card transactions.

@@ -7,11 +7,12 @@ import { CategoryTabs } from '../../components/CategoryTabs';
 import { EmptyWalletPrompt } from '../../components/EmptyWalletPrompt';
 import { OfferCompareCard } from '../../components/OfferCompareCard';
 import { OfferFiltersBar } from '../../components/OfferFiltersBar';
-import { categories, offers } from '../../data/seedData';
+import { categories } from '../../data/seedData';
 import { rankOffersByProfitability } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
-import { colors, spacing, typography } from '../../theme/tokens';
+import { usePromotionRefreshStore } from '../../store/usePromotionRefreshStore';
 import { useWalletStore } from '../../store/useWalletStore';
+import { colors, spacing, typography } from '../../theme/tokens';
 import type { OfferCategory } from '../../types/models';
 
 export default function OffersScreen() {
@@ -21,6 +22,8 @@ export default function OffersScreen() {
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const togglePinnedOffer = useWalletStore((state) => state.togglePinnedOffer);
   const skipOnboarding = useWalletStore((state) => state.skipOnboarding);
+  const refreshFailures = usePromotionRefreshStore((state) => state.failures);
+  const refreshVersion = usePromotionRefreshStore((state) => state.refreshVersion);
   const [category, setCategory] = useState<OfferCategory>('DINING');
   const [validTodayOnly, setValidTodayOnly] = useState(true);
   const [allBanks, setAllBanks] = useState(selectedBankIds.length === 0);
@@ -32,8 +35,8 @@ export default function OffersScreen() {
 
   const tabs = useMemo(() => localOfferRepository.getCategories().map((item) => ({
     ...item,
-    count: offers.filter((offer) => offer.category === item.id).length,
-  })), []);
+    count: localOfferRepository.getOffers({ category: item.id }).length,
+  })), [refreshVersion]);
   const rankedOffers = useMemo(() => rankOffersByProfitability(
     localOfferRepository.getOffers(showPinned ? {} : { category }),
     selectedBankIds,
@@ -48,6 +51,7 @@ export default function OffersScreen() {
     category,
     estimatedBillLkr,
     pinnedOfferIds,
+    refreshVersion,
     selectedBankIds,
     showPinned,
     validTodayOnly,
@@ -76,6 +80,17 @@ export default function OffersScreen() {
             ? `${selectedBankIds.length} ${selectedBankIds.length === 1 ? 'bank' : 'banks'} selected · Compare your savings`
             : 'Compare card deals across Sri Lanka’s leading banks'}
         </Text>
+
+        {refreshFailures.length > 0 ? (
+          <View style={styles.refreshNotice} accessibilityLiveRegion="polite">
+            <Text style={styles.refreshNoticeTitle}>Some bank offers could not be refreshed</Text>
+            {refreshFailures.map((failure) => (
+              <Text key={failure.bankId} style={styles.refreshNoticeText}>
+                {failure.bankName}: {failure.message}
+              </Text>
+            ))}
+          </View>
+        ) : null}
 
         <OfferFiltersBar
           validTodayOnly={validTodayOnly}
@@ -174,6 +189,26 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingHorizontal: spacing.lg,
     paddingTop: 5,
+  },
+  refreshNotice: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.border,
+    borderRadius: 12,
+    borderWidth: 1,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.md,
+    padding: spacing.md,
+  },
+  refreshNoticeTitle: {
+    color: colors.danger,
+    fontSize: 13,
+    fontWeight: '800',
+    marginBottom: spacing.xs,
+  },
+  refreshNoticeText: {
+    color: colors.muted,
+    fontSize: 12,
+    lineHeight: 18,
   },
   sectionHeading: {
     alignItems: 'center',

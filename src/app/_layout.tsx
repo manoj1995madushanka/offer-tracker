@@ -1,6 +1,8 @@
 import { Stack, useRouter, useSegments } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { refreshConfiguredBankPromotions } from '../services/bankPromotionSync';
+import { localOfferRepository } from '../services/offerRepository';
 import { colors } from '../theme/tokens';
 import { useWalletStore } from '../store/useWalletStore';
 
@@ -10,6 +12,16 @@ export default function RootLayout() {
   const hasHydrated = useWalletStore((state) => state.hasHydrated);
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const hasSkippedOnboarding = useWalletStore((state) => state.hasSkippedOnboarding);
+  const [hasCatalogHydrated, setHasCatalogHydrated] = useState(false);
+
+  useEffect(() => {
+    void localOfferRepository.restoreOffers()
+      .catch(() => undefined)
+      .finally(() => {
+        setHasCatalogHydrated(true);
+        void refreshConfiguredBankPromotions().catch(() => undefined);
+      });
+  }, []);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -19,7 +31,7 @@ export default function RootLayout() {
     }
   }, [hasHydrated, hasSkippedOnboarding, router, segments, selectedBankIds.length]);
 
-  if (!hasHydrated) {
+  if (!hasHydrated || !hasCatalogHydrated) {
     return (
       <View style={styles.loading}>
         <ActivityIndicator color={colors.primary} />
