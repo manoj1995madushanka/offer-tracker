@@ -39,7 +39,7 @@ src/
 ├── components/          # Reusable presentational components
 ├── data/seedData.ts     # Bundled banks, cards, categories, and offers
 ├── domain/              # Offer eligibility and profitability logic
-├── services/            # Repository interface for offer queries
+├── services/            # Offer repository and persisted catalog
 ├── store/               # Zustand wallet state and AsyncStorage persistence
 ├── theme/               # Shared colors, spacing, typography, and formatting
 └── types/               # Shared domain models
@@ -47,13 +47,13 @@ src/
 
 ### Data flow
 
-1. `seedData.ts` provides the local catalog of banks, credit cards, categories, and offers.
-2. `offerRepository.ts` exposes filtering and lookup operations over that catalog.
+1. `seedData.ts` provides the fallback catalog of banks, credit cards, categories, and offers.
+2. `offerRepository.ts` loads the on-device catalog at startup and exposes filtering and lookup operations over it. If no valid saved catalog exists, it uses seed offers.
 3. `profitability.ts` evaluates minimum-spend, expiry, weekday, and day-of-month restrictions.
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
 
-This version has no remote API or backend. Adding or replacing the local repository implementation is the first step toward a server-backed catalog.
+This version has no remote API or backend. The persisted catalog contains offers and non-secret refresh metadata only; provider credentials are not stored in it. Catalog snapshots are versioned, and unsupported or invalid snapshots are discarded in favor of the seed catalog.
 
 ## App structure
 
@@ -151,7 +151,7 @@ The tests cover discount caps, minimum spend, weekday and date restrictions, exp
 
 ## Updating offer data
 
-The current catalog lives in `src/data/seedData.ts`.
+The initial fallback catalog lives in `src/data/seedData.ts`. Live catalog reads and writes go through `src/services/offerRepository.ts`, which persists validated snapshots in device storage.
 
 - Add or update banks in `banks`.
 - Add or update card products in `creditCards`.
