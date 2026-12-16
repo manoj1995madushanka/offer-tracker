@@ -12,6 +12,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 - **Saved offers:** Pin offers for quick access from the Offers tab.
 - **Offer details:** View discount caps, minimum spend, valid dates, installment options, promo codes, eligibility, and terms.
 - **AI-assisted offers:** Configure OpenAI, Claude, or Gemini and extract validated offers from copied bank promotion text.
+- **Bank refresh pipeline:** Refresh configured bank sources with robots-policy checks, rate limits, per-bank errors, and partial updates.
 - **Local persistence:** Wallet selections, pinned offers, the bill amount, and onboarding state are stored on the device.
 - **Cross-platform UI:** Android, iOS, and web support through Expo.
 
@@ -41,8 +42,8 @@ src/
 ├── components/          # Reusable presentational components
 ├── data/seedData.ts     # Bundled banks, cards, categories, and offers
 ├── domain/              # Offer eligibility and profitability logic
-├── services/            # Offer repository, secure provider keys, and AI extraction
-├── store/               # Zustand wallet state and AsyncStorage persistence
+├── services/            # Offer repository, secure provider keys, AI extraction, and bank sync
+├── store/               # Zustand wallet, catalog, and refresh state
 ├── theme/               # Shared colors, spacing, typography, and formatting
 └── types/               # Shared domain models
 ```
@@ -55,6 +56,7 @@ src/
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
 6. AI Setup sends pasted promotion text and the selected bank's supported cards to the chosen provider, validates the response, and merges valid offers into the persisted catalog.
+7. `bankPromotionSync.ts` requires the caller's source-permission policy, checks configured sources against `robots.txt`, applies per-host delays, uses the selected AI provider, and replaces only each bank's offers after successful validation. Failed banks retain their previously stored offers.
 
 There is no app-owned backend. Provider calls go directly from the app to the selected AI service. The persisted catalog contains offers and non-secret refresh metadata only; provider credentials are not stored in it. Catalog snapshots are versioned, and unsupported or invalid snapshots are discarded in favor of the seed catalog.
 
@@ -140,7 +142,7 @@ Run the domain test suite:
 npm test
 ```
 
-The tests cover discount caps, minimum spend, weekday and date restrictions, expired offers, ranking behavior, seed-data coverage, catalog persistence, and AI extraction validation/provider errors.
+The tests cover discount caps, minimum spend, weekday and date restrictions, expired offers, ranking behavior, seed-data coverage, catalog persistence, AI extraction validation/provider errors, and bank-source policy/partial-refresh behavior.
 
 ## Project scripts
 
@@ -156,6 +158,7 @@ The tests cover discount caps, minimum spend, weekday and date restrictions, exp
 ## Updating offer data
 
 The initial fallback catalog lives in `src/data/seedData.ts`. Live catalog reads and writes go through `src/services/offerRepository.ts`, which persists validated snapshots in device storage.
+`src/services/bankPromotionSync.ts` defines the nine bank source URLs and the partial-refresh pipeline. The UI for triggering refresh and presenting its per-bank status is tracked separately.
 
 - Add or update banks in `banks`.
 - Add or update card products in `creditCards`.
@@ -177,9 +180,9 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 ## Known limitations
 
-- Bank offer text must currently be pasted into AI Setup; automated bank-page fetching is not included yet.
+- Background or user-triggered refresh controls are not included yet; the bank-refresh service is ready for the separate UI/scheduling work.
 - AI extraction can omit or misinterpret promotion details; review the saved offer terms and confirm them with the bank.
-- The app does not fetch data from bank or merchant APIs.
+- Bank pages may block app-based requests, restrict scraping in terms, or change format; callers must enforce applicable site terms, and disallowed robots paths and failed requests are skipped rather than bypassed.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.
 - The app does not process payments or initiate card transactions.
