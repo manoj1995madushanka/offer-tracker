@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryTabs } from '../../components/CategoryTabs';
 import { EmptyWalletPrompt } from '../../components/EmptyWalletPrompt';
 import { OfferCompareCard } from '../../components/OfferCompareCard';
-import { SavingsCalculatorBar } from '../../components/SavingsCalculatorBar';
+import { OfferFiltersBar } from '../../components/OfferFiltersBar';
 import { categories, offers } from '../../data/seedData';
 import { rankOffersByProfitability } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
@@ -16,16 +16,19 @@ import type { OfferCategory } from '../../types/models';
 
 export default function OffersScreen() {
   const router = useRouter();
-  const selectedCardIds = useWalletStore((state) => state.selectedCardIds);
+  const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const pinnedOfferIds = useWalletStore((state) => state.pinnedOfferIds);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
-  const setEstimatedBill = useWalletStore((state) => state.setEstimatedBill);
   const togglePinnedOffer = useWalletStore((state) => state.togglePinnedOffer);
   const skipOnboarding = useWalletStore((state) => state.skipOnboarding);
   const [category, setCategory] = useState<OfferCategory>('DINING');
   const [validTodayOnly, setValidTodayOnly] = useState(true);
-  const [allBanks, setAllBanks] = useState(selectedCardIds.length === 0);
+  const [allBanks, setAllBanks] = useState(selectedBankIds.length === 0);
   const [showPinned, setShowPinned] = useState(false);
+
+  useEffect(() => {
+    setAllBanks(selectedBankIds.length === 0);
+  }, [selectedBankIds.length]);
 
   const tabs = useMemo(() => localOfferRepository.getCategories().map((item) => ({
     ...item,
@@ -33,7 +36,7 @@ export default function OffersScreen() {
   })), []);
   const rankedOffers = useMemo(() => rankOffersByProfitability(
     localOfferRepository.getOffers(showPinned ? {} : { category }),
-    selectedCardIds,
+    selectedBankIds,
     estimatedBillLkr,
     new Date(),
     allBanks || showPinned,
@@ -45,7 +48,7 @@ export default function OffersScreen() {
     category,
     estimatedBillLkr,
     pinnedOfferIds,
-    selectedCardIds,
+    selectedBankIds,
     showPinned,
     validTodayOnly,
   ]);
@@ -69,14 +72,12 @@ export default function OffersScreen() {
           </Pressable>
         </View>
         <Text style={styles.subtitle}>
-          {selectedCardIds.length
-            ? `${selectedCardIds.length} ${selectedCardIds.length === 1 ? 'card' : 'cards'} active · Compare your real savings`
+          {selectedBankIds.length
+            ? `${selectedBankIds.length} ${selectedBankIds.length === 1 ? 'bank' : 'banks'} selected · Compare your savings`
             : 'Compare card deals across Sri Lanka’s leading banks'}
         </Text>
 
-        <SavingsCalculatorBar
-          amount={estimatedBillLkr}
-          onAmountChange={setEstimatedBill}
+        <OfferFiltersBar
           validTodayOnly={validTodayOnly}
           onValidTodayChange={setValidTodayOnly}
           allBanks={allBanks}
@@ -93,7 +94,7 @@ export default function OffersScreen() {
           <Text style={styles.offerCount}>{rankedOffers.length} DEALS</Text>
         </View>
 
-        {selectedCardIds.length === 0 && !allBanks ? (
+        {selectedBankIds.length === 0 && !allBanks ? (
           <EmptyWalletPrompt
             onAddCards={() => router.push('/(tabs)/wallet')}
             onBrowseAll={() => { skipOnboarding(); setAllBanks(true); }}

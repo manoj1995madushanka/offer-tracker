@@ -1,6 +1,6 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { banks, creditCards } from '../data/seedData';
+import { banks } from '../data/seedData';
 import { colors, formatLkr, spacing } from '../theme/tokens';
 import type { RankedOffer } from '../types/models';
 import { BankCardBadge } from './BankCardBadge';
@@ -14,8 +14,6 @@ interface OfferCompareCardProps {
 
 export function OfferCompareCard({ offer, onPress, pinned, onTogglePinned }: OfferCompareCardProps) {
   const bank = banks.find((item) => item.id === offer.bankId);
-  const card = creditCards.find((item) => offer.matchedCardIds.includes(item.id))
-    ?? creditCards.find((item) => item.id === offer.eligibleCardIds[0]);
   if (!bank) return null;
 
   return (
@@ -48,7 +46,7 @@ export function OfferCompareCard({ offer, onPress, pinned, onTogglePinned }: Off
           />
         </Pressable>
       </View>
-      <BankCardBadge bank={bank} card={card} compact />
+      <BankCardBadge bank={bank} compact />
       <View style={styles.divider} />
       <View style={styles.bottom}>
         <View>
@@ -69,7 +67,7 @@ export function OfferCompareCard({ offer, onPress, pinned, onTogglePinned }: Off
           </Text>
         </View>
       </View>
-      {!offer.isOwnedCard ? <Text style={styles.otherBank}>Other Bank Card</Text> : null}
+      {!offer.isOwnedBank ? <Text style={styles.otherBank}>Other Bank</Text> : null}
     </Pressable>
   );
 }

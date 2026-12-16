@@ -1,14 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+import { creditCards } from '../data/seedData';
 
 interface WalletState {
-  selectedCardIds: string[];
+  selectedBankIds: string[];
   pinnedOfferIds: string[];
   estimatedBillLkr: number;
   hasSkippedOnboarding: boolean;
   hasHydrated: boolean;
-  toggleCard: (cardId: string) => void;
+  toggleBank: (bankId: string) => void;
   togglePinnedOffer: (offerId: string) => void;
   setEstimatedBill: (amount: number) => void;
   skipOnboarding: () => void;
@@ -18,15 +19,15 @@ interface WalletState {
 export const useWalletStore = create<WalletState>()(
   persist(
     (set) => ({
-      selectedCardIds: [],
+      selectedBankIds: [],
       pinnedOfferIds: [],
       estimatedBillLkr: 15000,
       hasSkippedOnboarding: false,
       hasHydrated: false,
-      toggleCard: (cardId) => set((state) => ({
-        selectedCardIds: state.selectedCardIds.includes(cardId)
-          ? state.selectedCardIds.filter((id) => id !== cardId)
-          : [...state.selectedCardIds, cardId],
+      toggleBank: (bankId) => set((state) => ({
+        selectedBankIds: state.selectedBankIds.includes(bankId)
+          ? state.selectedBankIds.filter((id) => id !== bankId)
+          : [...state.selectedBankIds, bankId],
         hasSkippedOnboarding: false,
       })),
       togglePinnedOffer: (offerId) => set((state) => ({
@@ -42,13 +43,29 @@ export const useWalletStore = create<WalletState>()(
     }),
     {
       name: 'offer-tracker-wallet',
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ selectedCardIds, pinnedOfferIds, estimatedBillLkr, hasSkippedOnboarding }) => ({
-        selectedCardIds,
+      partialize: ({ selectedBankIds, pinnedOfferIds, estimatedBillLkr, hasSkippedOnboarding }) => ({
+        selectedBankIds,
         pinnedOfferIds,
         estimatedBillLkr,
         hasSkippedOnboarding,
       }),
+      migrate: (persistedState, version) => {
+        const state = typeof persistedState === 'object' && persistedState !== null
+          ? persistedState as Record<string, unknown>
+          : {};
+        if (version >= 2) return state;
+
+        const legacyCardIds = Array.isArray(state.selectedCardIds)
+          ? state.selectedCardIds.filter((id): id is string => typeof id === 'string')
+          : [];
+        const { selectedCardIds: _legacyCardIds, ...rest } = state;
+        const selectedBankIds = [...new Set(creditCards
+          .filter((card) => legacyCardIds.includes(card.id))
+          .map((card) => card.bankId))];
+        return { ...rest, selectedBankIds };
+      },
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

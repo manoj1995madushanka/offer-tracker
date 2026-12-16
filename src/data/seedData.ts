@@ -10,7 +10,6 @@ export const banks: Bank[] = [
   { id: 'seylan', name: 'Seylan Bank', shortName: 'Seylan', brandColor: bankColors.seylan },
   { id: 'dfcc', name: 'DFCC Bank', shortName: 'DFCC', brandColor: bankColors.dfcc },
   { id: 'hsbc', name: 'HSBC Sri Lanka', shortName: 'HSBC', brandColor: bankColors.hsbc },
-  { id: 'standard', name: 'Standard Chartered', shortName: 'Standard Chartered', brandColor: bankColors.standard },
   { id: 'ndb', name: 'NDB Bank', shortName: 'NDB', brandColor: bankColors.ndb },
 ];
 
@@ -36,8 +35,6 @@ export const creditCards: CreditCard[] = [
   { id: 'hsbc-visa-signature', bankId: 'hsbc', name: 'Visa Signature', network: 'VISA', tier: 'SIGNATURE', annualFeeLkr: 16000 },
   { id: 'hsbc-mastercard-platinum', bankId: 'hsbc', name: 'Mastercard Platinum', network: 'MASTERCARD', tier: 'PLATINUM', annualFeeLkr: 12000 },
   { id: 'hsbc-visa-classic', bankId: 'hsbc', name: 'Visa Classic', network: 'VISA', tier: 'CLASSIC', annualFeeLkr: 5000 },
-  { id: 'standard-visa-infinite', bankId: 'standard', name: 'Visa Infinite', network: 'VISA', tier: 'INFINITE', annualFeeLkr: 20000 },
-  { id: 'standard-mastercard-world', bankId: 'standard', name: 'World Mastercard', network: 'MASTERCARD', tier: 'WORLD', annualFeeLkr: 18000 },
   { id: 'ndb-visa-signature', bankId: 'ndb', name: 'Visa Signature', network: 'VISA', tier: 'SIGNATURE', annualFeeLkr: 10000 },
   { id: 'ndb-mastercard-gold', bankId: 'ndb', name: 'Mastercard Gold', network: 'MASTERCARD', tier: 'GOLD', annualFeeLkr: 5000 },
 ];

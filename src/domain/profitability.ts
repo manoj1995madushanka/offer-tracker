@@ -1,4 +1,3 @@
-import { creditCards } from '../data/seedData';
 import type { CardOffer, OfferEvaluation, RankedOffer } from '../types/models';
 import { formatLkr } from '../theme/tokens';
 
@@ -82,26 +81,19 @@ export const evaluateOfferForBill = (
 
 export const rankOffersByProfitability = (
   offers: CardOffer[],
-  userCardIds: string[],
+  userBankIds: string[],
   billAmountLkr: number,
   targetDate: Date,
-  includeOtherCards = false,
+  includeOtherBanks = false,
 ): RankedOffer[] => {
-  const cardById = new Map(creditCards.map((card) => [card.id, card]));
   const ranked = offers.flatMap((offer) => {
-    const matchedCardIds = userCardIds.filter((cardId) => {
-      const card = cardById.get(cardId);
-      if (!card || card.bankId !== offer.bankId) return false;
-      return offer.eligibleCardIds.length === 0 || offer.eligibleCardIds.includes(cardId);
-    });
-    const isOwnedCard = matchedCardIds.length > 0;
-    if (!isOwnedCard && !includeOtherCards) return [];
+    const isOwnedBank = userBankIds.includes(offer.bankId);
+    if (!isOwnedBank && !includeOtherBanks) return [];
     return [{
       ...offer,
       ...evaluateOfferForBill(offer, billAmountLkr, targetDate),
       isBestProfitablePick: false,
-      isOwnedCard,
-      matchedCardIds,
+      isOwnedBank,
     }];
   });
 

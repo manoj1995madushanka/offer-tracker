@@ -1,39 +1,26 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { banks, creditCards } from '../../data/seedData';
+import { banks } from '../../data/seedData';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { useWalletStore } from '../../store/useWalletStore';
 
 export default function WalletScreen() {
   const router = useRouter();
-  const selectedCardIds = useWalletStore((state) => state.selectedCardIds);
-  const toggleCard = useWalletStore((state) => state.toggleCard);
+  const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
+  const toggleBank = useWalletStore((state) => state.toggleBank);
   const skipOnboarding = useWalletStore((state) => state.skipOnboarding);
   const [search, setSearch] = useState('');
-  const [expandedBanks, setExpandedBanks] = useState<string[]>([banks[0]?.id ?? '']);
 
   const filteredBanks = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
-    return banks.filter((bank) => {
-      const bankCards = creditCards.filter((card) => card.bankId === bank.id);
-      return !term
-        || bank.name.toLocaleLowerCase().includes(term)
-        || bankCards.some((card) => card.name.toLocaleLowerCase().includes(term));
-    });
+    return banks.filter((bank) => !term || bank.name.toLocaleLowerCase().includes(term));
   }, [search]);
 
   const openOffers = () => {
-    if (selectedCardIds.length === 0) skipOnboarding();
+    if (selectedBankIds.length === 0) skipOnboarding();
     router.replace('/(tabs)');
   };
 
@@ -43,23 +30,23 @@ export default function WalletScreen() {
         <View style={styles.header}>
           <View>
             <Text style={styles.eyebrow}>YOUR WALLET</Text>
-            <Text style={styles.heading}>My cards</Text>
+            <Text style={styles.heading}>My banks</Text>
           </View>
           <View style={styles.countBadge}>
-            <Text style={styles.countNumber}>{selectedCardIds.length}</Text>
-            <Text style={styles.countLabel}>ACTIVE</Text>
+            <Text style={styles.countNumber}>{selectedBankIds.length}</Text>
+            <Text style={styles.countLabel}>SELECTED</Text>
           </View>
         </View>
         <Text style={styles.intro}>
-          Select the cards you carry. We’ll match them to the offers that save you the most.
+          Select the banks you use. We’ll show matching offers from those banks.
         </Text>
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
           <TextInput
-            accessibilityLabel="Search banks and cards"
+            accessibilityLabel="Search banks"
             onChangeText={setSearch}
-            placeholder="Search bank or card tier"
+            placeholder="Search banks"
             placeholderTextColor={colors.muted}
             style={styles.searchInput}
             value={search}
@@ -67,77 +54,42 @@ export default function WalletScreen() {
         </View>
 
         {filteredBanks.map((bank) => {
-          const bankCards = creditCards.filter((card) => card.bankId === bank.id);
-          const selectedCount = bankCards.filter((card) => selectedCardIds.includes(card.id)).length;
-          const expanded = expandedBanks.includes(bank.id) || Boolean(search.trim());
+          const selected = selectedBankIds.includes(bank.id);
           return (
-            <View key={bank.id} style={styles.bankSection}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ expanded }}
-                onPress={() => setExpandedBanks((current) =>
-                  current.includes(bank.id)
-                    ? current.filter((id) => id !== bank.id)
-                    : [...current, bank.id],
-                )}
-                style={styles.bankHeader}
-              >
-                <View style={[styles.bankMark, { backgroundColor: bank.brandColor }]}>
-                  <MaterialCommunityIcons name="bank-outline" size={18} color="#FFFFFF" />
-                </View>
-                <View style={styles.bankNameWrap}>
-                  <Text style={styles.bankName}>{bank.name}</Text>
-                  <Text style={styles.cardCount}>{bankCards.length} cards available</Text>
-                </View>
-                {selectedCount > 0 ? (
-                  <View style={styles.selectedCount}>
-                    <Text style={styles.selectedCountText}>{selectedCount}</Text>
-                  </View>
-                ) : null}
-                <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={19} color={colors.muted} />
-              </Pressable>
-              {expanded ? (
-                <View style={styles.cardList}>
-                  {bankCards.map((card) => {
-                    const selected = selectedCardIds.includes(card.id);
-                    return (
-                      <Pressable
-                        key={card.id}
-                        accessibilityRole="checkbox"
-                        accessibilityState={{ checked: selected }}
-                        onPress={() => toggleCard(card.id)}
-                        style={styles.cardRow}
-                      >
-                        <View style={[styles.checkbox, selected && styles.checkedBox]}>
-                          {selected ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
-                        </View>
-                        <View style={styles.cardCopy}>
-                          <Text style={styles.cardName}>{card.name}</Text>
-                          <Text style={styles.cardNetwork}>{card.network} · {card.tier}</Text>
-                        </View>
-                        <MaterialCommunityIcons name="credit-card-outline" size={20} color={bank.brandColor} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              ) : null}
-            </View>
+            <Pressable
+              key={bank.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: selected }}
+              onPress={() => toggleBank(bank.id)}
+              style={[styles.bankRow, selected && styles.selectedBankRow]}
+            >
+              <View style={[styles.bankMark, { backgroundColor: bank.brandColor }]}>
+                <MaterialCommunityIcons name="bank-outline" size={18} color="#FFFFFF" />
+              </View>
+              <Text style={styles.bankName}>{bank.name}</Text>
+              <View style={[styles.checkbox, selected && styles.checkedBox]}>
+                {selected ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
+              </View>
+            </Pressable>
           );
         })}
 
-        <Pressable onPress={openOffers} style={[styles.continueButton, selectedCardIds.length === 0 && styles.skipButton]}>
-          <Text style={[styles.continueText, selectedCardIds.length === 0 && styles.skipText]}>
-            {selectedCardIds.length ? 'See my matched offers' : 'Skip & Browse All'}
+        <Pressable
+          onPress={openOffers}
+          style={[styles.continueButton, selectedBankIds.length === 0 && styles.skipButton]}
+        >
+          <Text style={[styles.continueText, selectedBankIds.length === 0 && styles.skipText]}>
+            {selectedBankIds.length ? 'See matching offers' : 'Skip & Browse All'}
           </Text>
           <Ionicons
             name="arrow-forward"
             size={18}
-            color={selectedCardIds.length ? '#FFFFFF' : colors.primary}
+            color={selectedBankIds.length ? '#FFFFFF' : colors.primary}
           />
         </Pressable>
-        {selectedCardIds.length === 0 ? (
+        {selectedBankIds.length === 0 ? (
           <Pressable onPress={() => { skipOnboarding(); openOffers(); }} style={styles.browseHint}>
-            <Text style={styles.browseHintText}>Browse all offers without adding cards</Text>
+            <Text style={styles.browseHintText}>Browse all offers without selecting banks</Text>
           </Pressable>
         ) : null}
       </ScrollView>
@@ -215,19 +167,20 @@ const styles = StyleSheet.create({
     fontSize: 14,
     paddingVertical: 13,
   },
-  bankSection: {
+  bankRow: {
+    alignItems: 'center',
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: 16,
     borderWidth: 1,
-    marginBottom: spacing.sm,
-    overflow: 'hidden',
-  },
-  bankHeader: {
-    alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
+    marginBottom: spacing.sm,
     padding: spacing.md,
+  },
+  selectedBankRow: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primary,
   },
   bankMark: {
     alignItems: 'center',
@@ -236,44 +189,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 38,
   },
-  bankNameWrap: {
-    flex: 1,
-  },
   bankName: {
     color: colors.ink,
+    flex: 1,
     fontSize: 14,
     fontWeight: '700',
-  },
-  cardCount: {
-    color: colors.muted,
-    fontSize: 11,
-    marginTop: 3,
-  },
-  selectedCount: {
-    alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderRadius: 10,
-    height: 22,
-    justifyContent: 'center',
-    width: 22,
-  },
-  selectedCountText: {
-    color: colors.primary,
-    fontSize: 11,
-    fontWeight: '800',
-  },
-  cardList: {
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    paddingHorizontal: spacing.md,
-  },
-  cardRow: {
-    alignItems: 'center',
-    borderBottomColor: colors.border,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
   },
   checkbox: {
     alignItems: 'center',
@@ -287,19 +207,6 @@ const styles = StyleSheet.create({
   checkedBox: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
-  },
-  cardCopy: {
-    flex: 1,
-  },
-  cardName: {
-    color: colors.ink,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  cardNetwork: {
-    color: colors.muted,
-    fontSize: 11,
-    marginTop: 3,
   },
   continueButton: {
     alignItems: 'center',

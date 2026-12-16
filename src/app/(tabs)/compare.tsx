@@ -10,22 +10,19 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BankCardBadge } from '../../components/BankCardBadge';
-import { banks, categories, creditCards } from '../../data/seedData';
+import { banks, categories } from '../../data/seedData';
 import { evaluateOfferForBill } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
 import { colors, formatLkr, spacing, typography } from '../../theme/tokens';
-import type { CardOffer, CreditCard, OfferCategory } from '../../types/models';
+import type { CardOffer, OfferCategory } from '../../types/models';
 import { useWalletStore } from '../../store/useWalletStore';
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export default function CompareScreen() {
-  const walletCardIds = useWalletStore((state) => state.selectedCardIds);
+  const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const setEstimatedBill = useWalletStore((state) => state.setEstimatedBill);
-  const [selectedCardIds, setSelectedCardIds] = useState<string[]>(
-    walletCardIds.length ? walletCardIds.slice(0, 4) : creditCards.slice(0, 2).map((card) => card.id),
-  );
   const [category, setCategory] = useState<OfferCategory>('GROCERIES');
   const [search, setSearch] = useState('');
 
@@ -33,50 +30,14 @@ export default function CompareScreen() {
     category,
     search: search.trim() || undefined,
   }), [category, search]);
-  const selectedCards = selectedCardIds
-    .map((id) => creditCards.find((card) => card.id === id))
-    .filter((card): card is CreditCard => Boolean(card));
-
-  const toggleCard = (cardId: string) => {
-    setSelectedCardIds((current) => {
-      if (current.includes(cardId)) return current.filter((id) => id !== cardId);
-      if (current.length >= 4) return current;
-      return [...current, cardId];
-    });
-  };
+  const selectedBanks = banks.filter((bank) => selectedBankIds.includes(bank.id));
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>SIDE BY SIDE</Text>
-        <Text style={styles.heading}>Compare your cards</Text>
-        <Text style={styles.subtitle}>Choose 2–4 cards and see which one wins for your bill.</Text>
-
-        <Text style={styles.sectionLabel}>CHOOSE CARDS ({selectedCardIds.length}/4)</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cardPicker}>
-          {creditCards.map((card) => {
-            const selected = selectedCardIds.includes(card.id);
-            const bank = banks.find((item) => item.id === card.bankId);
-            if (!bank) return null;
-            return (
-              <Pressable
-                key={card.id}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                onPress={() => toggleCard(card.id)}
-                style={[styles.cardOption, selected && styles.selectedCardOption]}
-              >
-                <View style={styles.cardOptionTop}>
-                  <View style={[styles.checkbox, selected && styles.checkedBox]}>
-                    {selected ? <Ionicons name="checkmark" size={13} color="#FFFFFF" /> : null}
-                  </View>
-                  <Text style={styles.optionBank}>{bank.shortName}</Text>
-                </View>
-                <Text style={styles.optionCard}>{card.name}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        <Text style={styles.heading}>Compare banks</Text>
+        <Text style={styles.subtitle}>Compare the best available offers from your selected banks.</Text>
 
         <Text style={styles.sectionLabel}>FIND THE OFFER</Text>
         <View style={styles.searchBox}>
@@ -119,25 +80,20 @@ export default function CompareScreen() {
         </View>
 
         <Text style={styles.sectionLabel}>COMPARISON MATRIX</Text>
-        {selectedCards.length < 2 ? (
-          <Text style={styles.notice}>Select at least two cards to compare offers.</Text>
+        {selectedBanks.length === 0 ? (
+          <Text style={styles.notice}>Select banks in My banks to compare their offers.</Text>
         ) : matchingOffers.length === 0 ? (
           <Text style={styles.notice}>No offers found for this category or merchant.</Text>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.matrix}>
-            {selectedCards.map((card) => {
-              const bank = banks.find((item) => item.id === card.bankId);
-              if (!bank) return null;
-              const cardOffers = matchingOffers.filter((offer) =>
-                offer.bankId === card.bankId
-                && (offer.eligibleCardIds.length === 0 || offer.eligibleCardIds.includes(card.id)),
-              );
-              const best = findBestOffer(cardOffers, estimatedBillLkr);
+            {selectedBanks.map((bank) => {
+              const bankOffers = matchingOffers.filter((offer) => offer.bankId === bank.id);
+              const best = findBestOffer(bankOffers, estimatedBillLkr);
               return (
-                <View key={card.id} style={styles.matrixCard}>
-                  <BankCardBadge bank={bank} card={card} />
+                <View key={bank.id} style={styles.matrixCard}>
+                  <BankCardBadge bank={bank} />
                   {best ? <OfferMetrics offer={best.offer} result={best.result} /> : (
-                    <Text style={styles.noOffer}>No matching offer for this card.</Text>
+                    <Text style={styles.noOffer}>No matching offer from this bank.</Text>
                   )}
                 </View>
               );
