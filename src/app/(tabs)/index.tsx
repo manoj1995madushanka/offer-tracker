@@ -7,16 +7,18 @@ import { CategoryTabs } from '../../components/CategoryTabs';
 import { EmptyWalletPrompt } from '../../components/EmptyWalletPrompt';
 import { OfferCompareCard } from '../../components/OfferCompareCard';
 import { OfferFiltersBar } from '../../components/OfferFiltersBar';
-import { categories, offers } from '../../data/seedData';
+import { categories } from '../../data/seedData';
 import { rankOffersByProfitability } from '../../domain/profitability';
 import { localOfferRepository } from '../../services/offerRepository';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { useWalletStore } from '../../store/useWalletStore';
+import { useOfferCatalogStore } from '../../store/useOfferCatalogStore';
 import type { OfferCategory } from '../../types/models';
 
 export default function OffersScreen() {
   const router = useRouter();
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
+  const catalogOffers = useOfferCatalogStore((state) => state.offers);
   const pinnedOfferIds = useWalletStore((state) => state.pinnedOfferIds);
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const togglePinnedOffer = useWalletStore((state) => state.togglePinnedOffer);
@@ -32,8 +34,8 @@ export default function OffersScreen() {
 
   const tabs = useMemo(() => localOfferRepository.getCategories().map((item) => ({
     ...item,
-    count: offers.filter((offer) => offer.category === item.id).length,
-  })), []);
+    count: catalogOffers.filter((offer) => offer.category === item.id).length,
+  })), [catalogOffers]);
   const rankedOffers = useMemo(() => rankOffersByProfitability(
     localOfferRepository.getOffers(showPinned ? {} : { category }),
     selectedBankIds,
@@ -46,6 +48,7 @@ export default function OffersScreen() {
   ), [
     allBanks,
     category,
+    catalogOffers,
     estimatedBillLkr,
     pinnedOfferIds,
     selectedBankIds,

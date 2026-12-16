@@ -11,6 +11,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 - **Card comparison:** Compare 2–4 cards side by side for a selected category or merchant.
 - **Saved offers:** Pin offers for quick access from the Offers tab.
 - **Offer details:** View discount caps, minimum spend, valid dates, installment options, promo codes, eligibility, and terms.
+- **AI-assisted offers:** Configure OpenAI, Claude, or Gemini and extract validated offers from copied bank promotion text.
 - **Local persistence:** Wallet selections, pinned offers, the bill amount, and onboarding state are stored on the device.
 - **Cross-platform UI:** Android, iOS, and web support through Expo.
 
@@ -20,6 +21,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 | --- | --- |
 | Framework | React Native 0.88.2 |
 | Runtime and build tools | Expo 58.1.3 |
+| Native API-key storage | Expo SecureStore 58.0.4 |
 | Navigation | Expo Router 58.1.0 |
 | Language | TypeScript 6.0.3 with strict mode |
 | State and persistence | Zustand 5.1.0 + React Native AsyncStorage |
@@ -34,12 +36,12 @@ The app follows a small, feature-oriented React Native structure:
 ```text
 src/
 ├── app/                 # Expo Router screens and layouts
-│   ├── (tabs)/          # Offers, Compare, and My Cards tabs
+│   ├── (tabs)/          # Offers, Compare, My Banks, and AI Setup tabs
 │   └── offer/[id].tsx   # Dynamic offer details route
 ├── components/          # Reusable presentational components
 ├── data/seedData.ts     # Bundled banks, cards, categories, and offers
 ├── domain/              # Offer eligibility and profitability logic
-├── services/            # Offer repository and persisted catalog
+├── services/            # Offer repository, secure provider keys, and AI extraction
 ├── store/               # Zustand wallet state and AsyncStorage persistence
 ├── theme/               # Shared colors, spacing, typography, and formatting
 └── types/               # Shared domain models
@@ -52,8 +54,9 @@ src/
 3. `profitability.ts` evaluates minimum-spend, expiry, weekday, and day-of-month restrictions.
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
+6. AI Setup sends pasted promotion text and the selected bank's supported cards to the chosen provider, validates the response, and merges valid offers into the persisted catalog.
 
-This version has no remote API or backend. The persisted catalog contains offers and non-secret refresh metadata only; provider credentials are not stored in it. Catalog snapshots are versioned, and unsupported or invalid snapshots are discarded in favor of the seed catalog.
+There is no app-owned backend. Provider calls go directly from the app to the selected AI service. The persisted catalog contains offers and non-secret refresh metadata only; provider credentials are not stored in it. Catalog snapshots are versioned, and unsupported or invalid snapshots are discarded in favor of the seed catalog.
 
 ## App structure
 
@@ -63,6 +66,7 @@ This version has no remote API or backend. The persisted catalog contains offers
 | Compare | Select 2–4 cards and compare the best matching offer for a bill |
 | My cards | Search banks and cards, then select the cards carried by the user |
 | Offer details | View savings, eligibility, terms, validity, and copyable promo codes |
+| AI setup | Configure provider keys and extract offers from copied promotion page text |
 
 ## Offer calculation
 
@@ -120,7 +124,7 @@ Press `r` in the Expo terminal to reload or `q` to quit.
 
 ## Environment configuration
 
-No environment variables or API keys are required for the current version. Offer and card data is bundled with the application.
+Offer and card data is bundled with the application. AI offer extraction is optional and requires a user-provided OpenAI, Anthropic, or Google API key. iOS and Android store keys using OS-backed secure storage; web holds keys in memory only for the current browser session. Keys are never persisted to AsyncStorage. Promotion text is sent directly to the selected provider and is not stored separately by the app.
 
 ## Validation
 
@@ -136,7 +140,7 @@ Run the domain test suite:
 npm test
 ```
 
-The tests cover discount caps, minimum spend, weekday and date restrictions, expired offers, ranking behavior, and seed-data coverage.
+The tests cover discount caps, minimum spend, weekday and date restrictions, expired offers, ranking behavior, seed-data coverage, catalog persistence, and AI extraction validation/provider errors.
 
 ## Project scripts
 
@@ -147,7 +151,7 @@ The tests cover discount caps, minimum spend, weekday and date restrictions, exp
 | `npm run ios` | Start Expo on iOS |
 | `npm run web` | Start the web build |
 | `npm run typecheck` | Run TypeScript validation without emitting files |
-| `npm test` | Run the offer profitability tests |
+| `npm test` | Run domain, catalog, and AI extraction tests |
 
 ## Updating offer data
 
@@ -173,7 +177,8 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 ## Known limitations
 
-- Offer data is sample/local seed data and may not reflect live bank promotions.
+- Bank offer text must currently be pasted into AI Setup; automated bank-page fetching is not included yet.
+- AI extraction can omit or misinterpret promotion details; review the saved offer terms and confirm them with the bank.
 - The app does not fetch data from bank or merchant APIs.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.

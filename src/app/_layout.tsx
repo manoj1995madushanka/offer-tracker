@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { localOfferRepository } from '../services/offerRepository';
+import { useOfferCatalogStore } from '../store/useOfferCatalogStore';
 import { colors } from '../theme/tokens';
 import { useWalletStore } from '../store/useWalletStore';
 
@@ -19,7 +20,10 @@ export default function RootLayout() {
     let active = true;
     void localOfferRepository.initialize(AsyncStorage)
       .then(() => {
-        if (active) setHasLoadedCatalog(true);
+        if (active) {
+          useOfferCatalogStore.getState().syncFromRepository();
+          setHasLoadedCatalog(true);
+        }
       })
       .catch((error: unknown) => {
         if (!active) return;

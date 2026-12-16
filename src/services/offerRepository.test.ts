@@ -56,6 +56,20 @@ test('repository persists the live catalog and refresh metadata across restarts'
   assert.equal(reloadedRepository.getOfferById('live-offer')?.title, 'Live dining deal');
 });
 
+test('mergeLiveOffers preserves unrelated offers and updates matching IDs', async () => {
+  const repository = createOfferRepository(new MemoryStorage());
+  const replacement = { ...offers[0], title: 'Updated grocery promotion' };
+  const newOffer = { ...offers[1], id: 'new-sampath-promo' };
+  await repository.initialize();
+
+  const count = await repository.mergeLiveOffers([replacement, newOffer], '2026-12-16T10:00:00.000Z');
+
+  assert.equal(count, 2);
+  assert.equal(repository.getOffers().length, offers.length + 1);
+  assert.equal(repository.getOfferById(replacement.id)?.title, 'Updated grocery promotion');
+  assert.equal(repository.getOfferById(newOffer.id)?.title, newOffer.title);
+});
+
 test('failed refresh records metadata without replacing the last successful catalog', async () => {
   const storage = new MemoryStorage();
   const repository = createOfferRepository(storage);
