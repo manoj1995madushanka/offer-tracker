@@ -1,9 +1,10 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { banks } from '../../data/seedData';
+import { isValidLocalTime } from '../../domain/refreshSettings';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { useWalletStore } from '../../store/useWalletStore';
 
@@ -12,7 +13,12 @@ export default function WalletScreen() {
   const selectedBankIds = useWalletStore((state) => state.selectedBankIds);
   const toggleBank = useWalletStore((state) => state.toggleBank);
   const skipOnboarding = useWalletStore((state) => state.skipOnboarding);
+  const dailyRefreshEnabled = useWalletStore((state) => state.dailyRefreshEnabled);
+  const refreshTime = useWalletStore((state) => state.refreshTime);
+  const setDailyRefreshEnabled = useWalletStore((state) => state.setDailyRefreshEnabled);
+  const setRefreshTime = useWalletStore((state) => state.setRefreshTime);
   const [search, setSearch] = useState('');
+  const [refreshTimeInput, setRefreshTimeInput] = useState(refreshTime);
 
   const filteredBanks = useMemo(() => {
     const term = search.trim().toLocaleLowerCase();
@@ -40,6 +46,42 @@ export default function WalletScreen() {
         <Text style={styles.intro}>
           Select the banks you use. We’ll show matching offers from those banks.
         </Text>
+
+        <View style={styles.refreshPanel}>
+          <View style={styles.refreshHeader}>
+            <View style={styles.refreshCopy}>
+              <Text style={styles.refreshTitle}>Daily background refresh</Text>
+              <Text style={styles.refreshDescription}>Best-effort on iOS and Android</Text>
+            </View>
+            <Switch
+              accessibilityLabel="Enable daily background refresh"
+              onValueChange={setDailyRefreshEnabled}
+              value={dailyRefreshEnabled}
+              trackColor={{ false: colors.border, true: colors.primary }}
+            />
+          </View>
+          <View style={styles.timeRow}>
+            <Text style={styles.timeLabel}>Local time</Text>
+            <TextInput
+              accessibilityLabel="Daily refresh time in 24-hour local time"
+              keyboardType="numbers-and-punctuation"
+              maxLength={5}
+              onBlur={() => setRefreshTimeInput(refreshTime)}
+              onChangeText={(value) => {
+                setRefreshTimeInput(value);
+                if (isValidLocalTime(value)) setRefreshTime(value);
+              }}
+              placeholder="00:00"
+              placeholderTextColor={colors.muted}
+              style={styles.timeInput}
+              value={refreshTimeInput}
+            />
+          </View>
+          <Text style={styles.refreshNote}>
+            Your device may delay or skip scheduled work. Web background scheduling is unsupported;
+            reload the page to re-read the bundled sample catalog. Live bank offers are not fetched.
+          </Text>
+        </View>
 
         <View style={styles.searchBox}>
           <Ionicons name="search" size={18} color={colors.muted} />
@@ -149,6 +191,59 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     marginBottom: spacing.lg,
     marginTop: spacing.sm,
+  },
+  refreshPanel: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: spacing.lg,
+    padding: spacing.md,
+  },
+  refreshHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  refreshCopy: {
+    flex: 1,
+  },
+  refreshTitle: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  refreshDescription: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  timeRow: {
+    alignItems: 'center',
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+  },
+  timeLabel: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  timeInput: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '700',
+    paddingVertical: spacing.sm,
+    textAlign: 'right',
+    width: 76,
+  },
+  refreshNote: {
+    color: colors.muted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: spacing.xs,
   },
   searchBox: {
     alignItems: 'center',

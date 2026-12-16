@@ -12,6 +12,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 - **Saved offers:** Pin offers for quick access from the Offers tab.
 - **Offer details:** View discount caps, minimum spend, valid dates, installment options, promo codes, eligibility, and terms.
 - **Local persistence:** Wallet selections, pinned offers, the bill amount, and onboarding state are stored on the device.
+- **Daily background refresh:** Configure a local time for best-effort iOS/Android background work.
 - **Cross-platform UI:** Android, iOS, and web support through Expo.
 
 ## Tech stack
@@ -23,6 +24,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 | Navigation | Expo Router 58.1.0 |
 | Language | TypeScript 6.0.3 with strict mode |
 | State and persistence | Zustand 5.1.0 + React Native AsyncStorage |
+| Background work | Expo BackgroundTask + Expo TaskManager (iOS and Android) |
 | UI | React Native, Expo Vector Icons, React Native Safe Area Context |
 | Testing | Node test runner through `tsx` |
 | Web | React DOM and React Native Web |
@@ -50,10 +52,10 @@ src/
 1. `seedData.ts` provides the local catalog of banks, credit cards, categories, and offers.
 2. `offerRepository.ts` exposes filtering and lookup operations over that catalog.
 3. `profitability.ts` evaluates minimum-spend, expiry, weekday, and day-of-month restrictions.
-4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
+4. `useWalletStore.ts` stores the user's selected banks, saved offers, bill amount, and refresh settings.
 5. Expo Router screens display the evaluated and ranked offers.
 
-This version has no remote API or backend. Adding or replacing the local repository implementation is the first step toward a server-backed catalog.
+The catalog is bundled seed data. No live provider or backend is currently connected, so scheduled work cannot retrieve new bank promotions.
 
 ## App structure
 
@@ -78,6 +80,12 @@ The savings engine applies these rules:
 - The first profitable match for each merchant/category pair is marked as the **Best Pick**.
 
 All figures are estimates. Promotion availability, exclusions, taxes, merchant participation, and bank terms may change.
+
+## Background refresh
+
+On the **My banks** screen, enable daily background refresh and enter a 24-hour local time (`HH:mm`). The default preference is local midnight. Changing the enabled state or a valid time cancels and re-registers the native task. The operating system controls when background work runs: it may be delayed, coalesced, or skipped, and the selected time is not a guarantee. Expo and the operating systems also impose minimum intervals and battery/execution limits.
+
+Reliable web background scheduling is unsupported. The web app remains available in the foreground; with the current bundled catalog, reloading the page is the manual way to reload that same data. The background task currently reads the bundled catalog only and does not fetch live offers. A live provider and a foreground in-app refresh action are not implemented in this version.
 
 ## Prerequisites
 
@@ -118,9 +126,9 @@ Then use the terminal menu or Expo interface to choose a target:
 
 Press `r` in the Expo terminal to reload or `q` to quit.
 
-## Environment configuration
+## Provider setup and local keys
 
-No environment variables or API keys are required for the current version. Offer and card data is bundled with the application.
+No AI provider, bank API, or provider credential is configured or required by the current application. There are no provider setup steps until a live source is integrated. Do not add credentials to source files, AsyncStorage, or version control. For local development, `.env.local` and `.env.*.local` files are ignored by Git; any future client-side provider integration must account for the fact that bundled app credentials are extractable and must not be treated as secrets.
 
 ## Validation
 
@@ -151,7 +159,7 @@ The tests cover discount caps, minimum spend, weekday and date restrictions, exp
 
 ## Updating offer data
 
-The current catalog lives in `src/data/seedData.ts`.
+The current sample catalog lives in `src/data/seedData.ts`. It is not automatically checked against bank or merchant websites.
 
 - Add or update banks in `banks`.
 - Add or update card products in `creditCards`.
@@ -173,10 +181,11 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 ## Known limitations
 
-- Offer data is sample/local seed data and may not reflect live bank promotions.
-- The app does not fetch data from bank or merchant APIs.
+- Offer data is sample/local seed data for nine banks and may be outdated or inaccurate; no live source is currently integrated.
+- The app does not fetch data from bank or merchant APIs or run AI extraction.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.
+- iOS and Android background execution is controlled by the operating system and is not an exact-time alarm. Web background scheduling is unsupported.
 - The app does not process payments or initiate card transactions.
 
 ## Disclaimer
