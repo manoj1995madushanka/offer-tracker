@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CategoryTabs } from '../../components/CategoryTabs';
 import { EmptyWalletPrompt } from '../../components/EmptyWalletPrompt';
 import { OfferCompareCard } from '../../components/OfferCompareCard';
 import { OfferFiltersBar } from '../../components/OfferFiltersBar';
-import { categories, offers } from '../../data/seedData';
+import { banks, categories, offers } from '../../data/seedData';
 import { rankOffersByProfitability } from '../../domain/profitability';
+import { refreshOffers, type OfferRefreshResult } from '../../services/offerRefresh';
 import { localOfferRepository } from '../../services/offerRepository';
 import { colors, spacing, typography } from '../../theme/tokens';
 import { useWalletStore } from '../../store/useWalletStore';
@@ -21,10 +22,14 @@ export default function OffersScreen() {
   const estimatedBillLkr = useWalletStore((state) => state.estimatedBillLkr);
   const togglePinnedOffer = useWalletStore((state) => state.togglePinnedOffer);
   const skipOnboarding = useWalletStore((state) => state.skipOnboarding);
+  const lastSuccessfulRefreshAt = useWalletStore((state) => state.lastSuccessfulRefreshAt);
+  const recordSuccessfulRefresh = useWalletStore((state) => state.recordSuccessfulRefresh);
   const [category, setCategory] = useState<OfferCategory>('DINING');
   const [validTodayOnly, setValidTodayOnly] = useState(true);
   const [allBanks, setAllBanks] = useState(selectedBankIds.length === 0);
   const [showPinned, setShowPinned] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshResult, setRefreshResult] = useState<OfferRefreshResult | null>(null);
 
   useEffect(() => {
     setAllBanks(selectedBankIds.length === 0);
@@ -53,6 +58,30 @@ export default function OffersScreen() {
     validTodayOnly,
   ]);
   const categoryName = categories.find((item) => item.id === category)?.label ?? 'Offers';
+  const lastRefreshLabel = lastSuccessfulRefreshAt
+    ? new Date(lastSuccessfulRefreshAt).toLocaleString()
+    : 'Not yet refreshed';
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setRefreshResult(null);
+    try {
+      const result = await refreshOffers();
+      if (result.refreshedBankIds.length > 0) {
+        recordSuccessfulRefresh(new Date().toISOString());
+      }
+      setRefreshResult(result);
+    } catch (error) {
+      setRefreshResult({
+        refreshedBankIds: [],
+        bankErrors: [],
+        error: error instanceof Error ? error.message : 'Refresh failed. Please try again.',
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -62,20 +91,70 @@ export default function OffersScreen() {
             <Text style={styles.eyebrow}>SRI LANKA · CARD OFFERS</Text>
             <Text style={styles.heading}>Save more today</Text>
           </View>
-          <Pressable
-            accessibilityLabel={showPinned ? 'Show all offers' : 'Show saved offers'}
-            onPress={() => setShowPinned((value) => !value)}
-            style={styles.iconButton}
-          >
-            <Ionicons name={showPinned ? 'pricetag-outline' : 'bookmark-outline'} size={20} color={colors.ink} />
-            {pinnedOfferIds.length > 0 ? <View style={styles.dot} /> : null}
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityLabel={showPinned ? 'Show all offers' : 'Show saved offers'}
+              onPress={() => setShowPinned((value) => !value)}
+              style={styles.iconButton}
+            >
+              <Ionicons name={showPinned ? 'pricetag-outline' : 'bookmark-outline'} size={20} color={colors.ink} />
+              {pinnedOfferIds.length > 0 ? <View style={styles.dot} /> : null}
+            </Pressable>
+            <Pressable
+              accessibilityLabel="Refresh settings"
+              onPress={() => router.push('/settings')}
+              style={styles.iconButton}
+            >
+              <Ionicons name="settings-outline" size={20} color={colors.ink} />
+            </Pressable>
+          </View>
         </View>
         <Text style={styles.subtitle}>
           {selectedBankIds.length
             ? `${selectedBankIds.length} ${selectedBankIds.length === 1 ? 'bank' : 'banks'} selected · Compare your savings`
             : 'Compare card deals across Sri Lanka’s leading banks'}
         </Text>
+
+        <View style={styles.refreshPanel}>
+          <View style={styles.refreshHeader}>
+            <View style={styles.refreshInfo}>
+              <Text style={styles.refreshTitle}>Offer updates</Text>
+              <Text style={styles.refreshSubtitle} accessibilityLiveRegion="polite">
+                Last successful refresh: {lastRefreshLabel}
+              </Text>
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ busy: isRefreshing, disabled: isRefreshing }}
+              disabled={isRefreshing}
+              onPress={handleRefresh}
+              style={[styles.refreshButton, isRefreshing && styles.refreshButtonDisabled]}
+            >
+              {isRefreshing ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Ionicons name="refresh" size={16} color="#FFFFFF" />
+              )}
+              <Text style={styles.refreshButtonText}>{isRefreshing ? 'Refreshing' : 'Refresh'}</Text>
+            </Pressable>
+          </View>
+          {refreshResult ? (
+            <View accessibilityLiveRegion="polite" style={styles.refreshFeedback}>
+              <Text style={refreshResult.error ? styles.refreshError : styles.refreshSuccess}>
+                {refreshResult.error
+                  ? `Refresh not completed: ${refreshResult.error}`
+                  : refreshResult.bankErrors.length
+                    ? `Updated ${refreshResult.refreshedBankIds.length} banks; ${refreshResult.bankErrors.length} failed.`
+                    : `Updated offers from ${refreshResult.refreshedBankIds.length} banks.`}
+              </Text>
+              {refreshResult.bankErrors.map(({ bankId, message }) => (
+                <Text key={bankId} style={styles.bankRefreshError}>
+                  {banks.find((bank) => bank.id === bankId)?.name ?? bankId}: {message}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+        </View>
 
         <OfferFiltersBar
           validTodayOnly={validTodayOnly}
@@ -138,6 +217,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
   },
+  headerActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   eyebrow: {
     color: colors.primary,
     fontSize: 10,
@@ -174,6 +257,75 @@ const styles = StyleSheet.create({
     fontSize: 13,
     paddingHorizontal: spacing.lg,
     paddingTop: 5,
+  },
+  refreshPanel: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginHorizontal: spacing.lg,
+    marginTop: spacing.lg,
+    padding: spacing.md,
+  },
+  refreshHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  refreshInfo: {
+    flex: 1,
+    paddingRight: spacing.sm,
+  },
+  refreshTitle: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  refreshSubtitle: {
+    color: colors.muted,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  refreshButton: {
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    borderRadius: 11,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    justifyContent: 'center',
+    minWidth: 90,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+  },
+  refreshButtonDisabled: {
+    opacity: 0.7,
+  },
+  refreshButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  refreshFeedback: {
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    marginTop: spacing.md,
+    paddingTop: spacing.sm,
+  },
+  refreshError: {
+    color: colors.danger,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  refreshSuccess: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  bankRefreshError: {
+    color: colors.danger,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: spacing.xs,
   },
   sectionHeading: {
     alignItems: 'center',

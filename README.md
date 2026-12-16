@@ -10,6 +10,7 @@ Offer Tracker is a cross-platform React Native app for discovering and comparing
 - **Profitability ranking:** Sort eligible offers by savings and effective discount percentage.
 - **Card comparison:** Compare 2–4 cards side by side for a selected category or merchant.
 - **Saved offers:** Pin offers for quick access from the Offers tab.
+- **Refresh controls:** Request an offer refresh when live sources are configured, see the last successful refresh, and choose a preferred local daily refresh time.
 - **Offer details:** View discount caps, minimum spend, valid dates, installment options, promo codes, eligibility, and terms.
 - **Local persistence:** Wallet selections, pinned offers, the bill amount, and onboarding state are stored on the device.
 - **Cross-platform UI:** Android, iOS, and web support through Expo.
@@ -53,7 +54,7 @@ src/
 4. `useWalletStore.ts` stores the user's selected cards, saved offers, and estimated bill amount.
 5. Expo Router screens display the evaluated and ranked offers.
 
-This version has no remote API or backend. Adding or replacing the local repository implementation is the first step toward a server-backed catalog.
+The app currently uses a bundled local catalog and does not fetch live offers. Refresh controls report when live refresh is unavailable; a server-side AI provider and bank data source are required before refresh can update the catalog.
 
 ## App structure
 
@@ -62,6 +63,7 @@ This version has no remote API or backend. Adding or replacing the local reposit
 | Offers | Browse and rank offers; filter by category, validity, and wallet eligibility |
 | Compare | Select 2–4 cards and compare the best matching offer for a bill |
 | My cards | Search banks and cards, then select the cards carried by the user |
+| Settings | Set a preferred local daily refresh time (default: 00:00) |
 | Offer details | View savings, eligibility, terms, validity, and copyable promo codes |
 
 ## Offer calculation
@@ -120,7 +122,7 @@ Press `r` in the Expo terminal to reload or `q` to quit.
 
 ## Environment configuration
 
-No environment variables or API keys are required for the current version. Offer and card data is bundled with the application.
+Offer and card data is bundled with the application. Live offer refresh is not configured in this version. Any future AI provider credentials must be configured server-side and must not be added to the app bundle.
 
 ## Validation
 
@@ -175,6 +177,8 @@ After editing seed data, run `npm run typecheck` and `npm test`.
 
 - Offer data is sample/local seed data and may not reflect live bank promotions.
 - The app does not fetch data from bank or merchant APIs.
+- The selected daily refresh time is a preference, not an exact execution guarantee; background execution may be delayed or limited by the operating system.
+- Live refresh requires an AI provider and bank data source configured on the server.
 - It does not verify card eligibility against a bank account.
 - Savings and offer status are based on the configured sample terms and the user's device date.
 - The app does not process payments or initiate card transactions.

@@ -8,10 +8,14 @@ interface WalletState {
   pinnedOfferIds: string[];
   estimatedBillLkr: number;
   hasSkippedOnboarding: boolean;
+  dailyRefreshTime: string;
+  lastSuccessfulRefreshAt: string | null;
   hasHydrated: boolean;
   toggleBank: (bankId: string) => void;
   togglePinnedOffer: (offerId: string) => void;
   setEstimatedBill: (amount: number) => void;
+  setDailyRefreshTime: (time: string) => void;
+  recordSuccessfulRefresh: (at: string) => void;
   skipOnboarding: () => void;
   setHasHydrated: (hydrated: boolean) => void;
 }
@@ -23,6 +27,8 @@ export const useWalletStore = create<WalletState>()(
       pinnedOfferIds: [],
       estimatedBillLkr: 15000,
       hasSkippedOnboarding: false,
+      dailyRefreshTime: '00:00',
+      lastSuccessfulRefreshAt: null,
       hasHydrated: false,
       toggleBank: (bankId) => set((state) => ({
         selectedBankIds: state.selectedBankIds.includes(bankId)
@@ -38,18 +44,29 @@ export const useWalletStore = create<WalletState>()(
       setEstimatedBill: (amount) => set({
         estimatedBillLkr: Number.isFinite(amount) ? Math.max(0, amount) : 0,
       }),
+      setDailyRefreshTime: (dailyRefreshTime) => set({ dailyRefreshTime }),
+      recordSuccessfulRefresh: (lastSuccessfulRefreshAt) => set({ lastSuccessfulRefreshAt }),
       skipOnboarding: () => set({ hasSkippedOnboarding: true }),
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
     }),
     {
       name: 'offer-tracker-wallet',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ selectedBankIds, pinnedOfferIds, estimatedBillLkr, hasSkippedOnboarding }) => ({
+      partialize: ({
         selectedBankIds,
         pinnedOfferIds,
         estimatedBillLkr,
         hasSkippedOnboarding,
+        dailyRefreshTime,
+        lastSuccessfulRefreshAt,
+      }) => ({
+        selectedBankIds,
+        pinnedOfferIds,
+        estimatedBillLkr,
+        hasSkippedOnboarding,
+        dailyRefreshTime,
+        lastSuccessfulRefreshAt,
       }),
       migrate: (persistedState, version) => {
         const state = typeof persistedState === 'object' && persistedState !== null
