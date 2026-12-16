@@ -55,6 +55,10 @@ function isValidTimestamp(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
 function isCardOffer(value: unknown): value is CardOffer {
   if (!isRecord(value)) return false;
   return typeof value.id === 'string'
@@ -70,16 +74,16 @@ function isCardOffer(value: unknown): value is CardOffer {
     && isValidTimestamp(value.validUntil)
     && Array.isArray(value.termsSummary)
     && value.termsSummary.every((term) => typeof term === 'string')
-    && (value.discountPercentage === undefined || typeof value.discountPercentage === 'number')
-    && (value.flatDiscountLkr === undefined || typeof value.flatDiscountLkr === 'number')
-    && (value.maxDiscountCapLkr === undefined || value.maxDiscountCapLkr === null || typeof value.maxDiscountCapLkr === 'number')
-    && (value.minBillValueLkr === undefined || value.minBillValueLkr === null || typeof value.minBillValueLkr === 'number')
+    && (value.discountPercentage === undefined || isFiniteNumber(value.discountPercentage))
+    && (value.flatDiscountLkr === undefined || isFiniteNumber(value.flatDiscountLkr))
+    && (value.maxDiscountCapLkr === undefined || value.maxDiscountCapLkr === null || isFiniteNumber(value.maxDiscountCapLkr))
+    && (value.minBillValueLkr === undefined || value.minBillValueLkr === null || isFiniteNumber(value.minBillValueLkr))
     && (value.installmentMonths === undefined || (Array.isArray(value.installmentMonths)
-      && value.installmentMonths.every((month) => typeof month === 'number')))
+      && value.installmentMonths.every(isFiniteNumber)))
     && (value.validDaysOfWeek === undefined || (Array.isArray(value.validDaysOfWeek)
-      && value.validDaysOfWeek.every((day) => typeof day === 'number')))
+      && value.validDaysOfWeek.every(isFiniteNumber)))
     && (value.validDaysOfMonth === undefined || (Array.isArray(value.validDaysOfMonth)
-      && value.validDaysOfMonth.every((day) => typeof day === 'number')))
+      && value.validDaysOfMonth.every(isFiniteNumber)))
     && (value.promoCode === undefined || typeof value.promoCode === 'string');
 }
 

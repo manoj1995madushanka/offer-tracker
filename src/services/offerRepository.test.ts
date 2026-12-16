@@ -95,3 +95,14 @@ test('invalid live catalog is rejected without replacing the current catalog', a
   await assert.rejects(repository.saveLiveCatalog([{ ...offers[0], id: '' }]), /Invalid live offer catalog/);
   assert.equal(repository.getOffers().length, offers.length);
 });
+
+test('non-finite live offer values are rejected', async () => {
+  const repository = createOfferRepository(new MemoryStorage());
+  await repository.initialize();
+
+  await assert.rejects(
+    repository.saveLiveCatalog([{ ...offers[0], discountPercentage: Number.NaN }]),
+    /Invalid live offer catalog/,
+  );
+  assert.equal(repository.getOffers().length, offers.length);
+});
