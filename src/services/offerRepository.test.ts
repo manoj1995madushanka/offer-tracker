@@ -70,6 +70,23 @@ test('mergeLiveOffers preserves unrelated offers and updates matching IDs', asyn
   assert.equal(repository.getOfferById(newOffer.id)?.title, newOffer.title);
 });
 
+test('bank replacement updates only one bank and rejects empty or mismatched results', async () => {
+  const repository = createOfferRepository(new MemoryStorage());
+  const replacement = { ...offers[0], id: 'commercial-live', title: 'New Commercial offer' };
+  await repository.initialize();
+
+  await repository.replaceOffersForBank('commercial', [replacement]);
+
+  assert.deepEqual(repository.getOffers({ bankId: 'commercial' }), [replacement]);
+  assert.ok(repository.getOffers({ bankId: 'sampath' }).length > 0);
+  await assert.rejects(repository.replaceOffersForBank('commercial', []), /Invalid bank offer catalog/);
+  await assert.rejects(
+    repository.replaceOffersForBank('commercial', [offers[1]]),
+    /Invalid bank offer catalog/,
+  );
+  assert.deepEqual(repository.getOffers({ bankId: 'commercial' }), [replacement]);
+});
+
 test('failed refresh records metadata without replacing the last successful catalog', async () => {
   const storage = new MemoryStorage();
   const repository = createOfferRepository(storage);
