@@ -17,6 +17,7 @@ export interface OfferRepository {
   getRefreshMetadata(): OfferCatalogRefreshMetadata;
   initialize(storage?: OfferCatalogStorage): Promise<void>;
   saveLiveCatalog(offers: CardOffer[], refreshedAt?: string): Promise<void>;
+  mergeLiveOffers(offers: CardOffer[], refreshedAt?: string): Promise<number>;
   recordRefreshFailure(attemptedAt?: string): Promise<void>;
 }
 
@@ -216,6 +217,20 @@ export function createOfferRepository(initialStorage?: OfferCatalogStorage): Off
         lastSuccessfulRefreshAt: refreshedAt,
         lastRefreshStatus: 'success',
       });
+    },
+    async mergeLiveOffers(nextOffers, refreshedAt = new Date().toISOString()) {
+      if (!isValidOfferList(nextOffers) || nextOffers.length === 0 || !isValidTimestamp(refreshedAt)) {
+        throw new Error('Invalid live offer catalog.');
+      }
+      const mergedById = new Map(catalogOffers.map((offer) => [offer.id, offer]));
+      nextOffers.forEach((offer) => mergedById.set(offer.id, offer));
+      const mergedOffers = [...mergedById.values()];
+      await persist(mergedOffers, {
+        lastAttemptAt: refreshedAt,
+        lastSuccessfulRefreshAt: refreshedAt,
+        lastRefreshStatus: 'success',
+      });
+      return nextOffers.length;
     },
     async recordRefreshFailure(attemptedAt = new Date().toISOString()) {
       if (!isValidTimestamp(attemptedAt)) throw new Error('Invalid refresh timestamp.');
